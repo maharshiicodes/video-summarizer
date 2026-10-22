@@ -16,9 +16,7 @@ export default function Login() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await axios.post(`${API_URL}/login`, {
-        body : form
-      })
+      const res = await axios.post(`${API_URL}/login`,form)
     } catch (e) {
       console.log(e)
     } finally {
@@ -45,7 +43,7 @@ export default function Login() {
         </div>
         <div className="bg-neutral-800 p-1 flex items-center justify-center rounded-sm">
           <button
-            onSubmit={handleSubmit}
+            onClick={handleSubmit}
             className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600 active:scale-99 transition-all ease-out"
           >
             <div className="font-manrope text-white text-center cursor-pointer">{submitting ? <div className = 'flex items-center justify-center'><Spinner/></div> : 'login'}</div>

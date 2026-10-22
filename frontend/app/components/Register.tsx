@@ -5,23 +5,28 @@ import axios from 'axios'
 import Spinner from '@/app/components/Spinner'
 
 interface RegisterProps{
-  username: string;
+  name: string;
   email: string;
   password: string;
 }
 export default function Login() {
-  const [form, setForm] = useState<RegisterProps>({ 'username' : '', 'email': '', 'password': '' })
+  const [form, setForm] = useState<RegisterProps>({ 'name' : '', 'email': '', 'password': '' })
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   async function handleSubmit(e : React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await axios.post(`${API_URL}/register`, {
-        body : form
-      })
-    } catch (e) {
-      console.log(e)
+      console.log(form)
+      const res = await axios.post(`${API_URL}/register`,form)
+    }
+    catch (e) {
+      if (axios.isAxiosError(e)) {
+      console.log("Status:", e.response?.status);
+      console.log("Backend error:", e.response?.data);
+      } else {
+        console.log(e)
+      }
     } finally {
       setSubmitting(false);
     }
@@ -37,7 +42,7 @@ export default function Login() {
         <div className="flex flex-col gap-2 ">
           <label className='font-manrope text-neutral-800 text-md'>username</label>
           <input type="text" placeholder="enter your name" className="placeholder:text-neutral-400 border border-neutral-300 rounded-md p-2 focus:outline-none focus:border-neutral-400 text-neutral-800 font-manrope"
-            onChange={ (e) => setForm({...form,username : e.target.value})} />
+            onChange={ (e) => setForm({...form,name : e.target.value})} />
         </div>
         <div className="flex flex-col gap-2 ">
           <label className='font-manrope text-neutral-800 text-md'>email</label>
