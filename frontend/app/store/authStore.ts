@@ -28,6 +28,5 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       set({user : null , loading : false })
     }
-    
   }
 }))

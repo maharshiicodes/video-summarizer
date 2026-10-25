@@ -3,21 +3,33 @@ import { useState } from "react"
 import { API_URL } from "../lib/api";
 import axios from 'axios'
 import Spinner from "./Spinner";
+import {useRouter} from "next/navigation"
+import { useAuthStore } from "../store/authStore";
+import type { User } from "../lib/types";
 
 interface LoginProps{
   email: string;
   password: string;
 }
 export default function Login() {
+  const router = useRouter()
   const [form, setForm] = useState<LoginProps>({ 'email': '', 'password': '' })
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const setUser = useAuthStore((s) => s.setUser)
 
   async function handleSubmit(e : React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await axios.post(`${API_URL}/login`,form)
+      const res = await axios.post(`${API_URL}/login`, form , { withCredentials: true })
+      const data: User = res.data
+      console.log(data)
+      if (res.status === 200) {
+        setUser(data)
+        router.push('/dashboard')
+      }
     } catch (e) {
+      
       console.log(e)
     } finally {
       setSubmitting(false);
@@ -44,7 +56,7 @@ export default function Login() {
         <div className="bg-neutral-800 p-1 flex items-center justify-center rounded-sm">
           <button
             onClick={handleSubmit}
-            className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600 active:scale-99 transition-all ease-out"
+            className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600 active:scale-99 transition-all ease-out inset-shadow-sm hover:inset-shadow-neutral-100/50"
           >
             <div className="font-manrope text-white text-center cursor-pointer">{submitting ? <div className = 'flex items-center justify-center'><Spinner/></div> : 'login'}</div>
           </button>

@@ -72,9 +72,9 @@ def logout(response:Response):
     response.delete_cookie("access_token")
     return {"message" : "logged out"}
 
-@router.get("me")
+@router.get("/me")
 def me(request : Request , db : Session = Depends(get_db)):
-    token = request.cookies.get("acces_token")
+    token = request.cookies.get("access_token")
 
     if not token:
         raise HTTPException(status_code=401 , detail = "not authenticated")
