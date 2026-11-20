@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Manrope } from "next/font/google";
-// import AuthInit from "@/app/components/AuthInit";
 import "./globals.css";
-import { getUser } from "./lib/getUser";
 
 const manrope = Manrope({
   variable: "--font-manrope",
@@ -25,8 +23,6 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const user = await getUser()
-  console.log(user)
   return (
     <html
       lang="en"

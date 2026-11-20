@@ -1,71 +1,113 @@
 'use client'
 import { useState } from "react"
-import { API_URL } from "../lib/api";
-import axios from 'axios'
-import Spinner from "./Spinner";
-import {useRouter} from "next/navigation"
-import { useAuthStore } from "../store/authStore";
-import type { User } from "../lib/types";
-import { redirect } from "next/navigation"
+import axios from "axios"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { AnimatePresence, motion } from "motion/react"
+import { API_URL } from "../lib/api"
+import { getErrorMessage } from "@/app/lib/error"
+import Spinner from "./Spinner"
 
-
-
-interface LoginProps{
-  email: string;
-  password: string;
+interface LoginForm {
+  email: string
+  password: string
 }
+
+const inputClass =
+  "placeholder:text-neutral-400 border border-neutral-300 rounded-md p-2 focus:outline-none focus:border-neutral-400 aria-invalid:border-red-300 text-neutral-800 font-manrope transition-colors duration-150"
+
 export default function Login() {
   const router = useRouter()
-  const [form, setForm] = useState<LoginProps>({ 'email': '', 'password': '' })
-  const [submitting, setSubmitting] = useState<boolean>(false);
-  const setUser = useAuthStore((s) => s.setUser)
-  
-  async function handleSubmit(e : React.FormEvent) {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      const res = await axios.post(`${API_URL}/login`, form , { withCredentials: true })
-      const data: User = res.data
-      // console.log(data)
-      if (res.status === 200) {
-        setUser(data)
-        router.replace('/dashboard')
-      }
-    } catch (e) {
-      
-      console.log(e)
-    } finally {
-      setSubmitting(false);
-    }
-    
+  const [form, setForm] = useState<LoginForm>({ email: "", password: "" })
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  function update(field: keyof LoginForm, value: string) {
+    setForm((f) => ({ ...f, [field]: value }))
+    if (error) setError(null)
   }
-  
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (submitting) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      await axios.post(`${API_URL}/login`, form, { withCredentials: true })
+      router.replace("/dashboard")
+      router.refresh()
+    } catch (err) {
+      setError(getErrorMessage(err))
+      setSubmitting(false)
+    }
+  }
+
   return (
     <div className="w-full min-h-screen flex items-center justify-center bg-neutral-100">
-      <form className="bg-white flex flex-col items-start gap-4 p-20 border border-neutral-300 border-2 w-100 h-120 rounded-xl hover:rounded-3xl shadow-md shadow-neutral-800 transition-all ease-out" onSubmit={handleSubmit}>
-        <div className = ''>
-          <h1 className = 'font-manrope text-2xl text-neutral-800 pb-2'>login to your account</h1>
-        </div>
-        <div className="flex flex-col gap-2 ">
-          <label className='font-manrope text-neutral-800 text-md'>email</label>
-          <input type="email" placeholder="enter your email" className="placeholder:text-neutral-400 border border-neutral-300 rounded-md p-2 focus:outline-none focus:border-neutral-400 text-neutral-800 font-manrope"
-            onChange={ (e) => setForm({...form,email : e.target.value})} />
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white flex flex-col items-start gap-4 p-20 border-2 border-neutral-300 w-100 rounded-xl shadow-sm"
+      >
+        <h1 className="font-manrope text-2xl text-neutral-800 pb-2">login to your account</h1>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="email" className="font-manrope text-neutral-800 text-md">email</label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="enter your email"
+            value={form.email}
+            aria-invalid={!!error}
+            onChange={(e) => update("email", e.target.value)}
+            className={inputClass}
+          />
         </div>
         <div className="flex flex-col gap-2">
-          <label className='font-manrope text-black text-md'>password</label>
-          <input type="password" placeholder="enter your password" className="placeholder:text-neutral-400 border border-neutral-300 rounded-md p-2 focus:outline-none focus:border-neutral-400 text-neutral-800 font-manrope"
-          onChange={ (e) => setForm({...form,password : e.target.value})}/>
+          <label htmlFor="password" className="font-manrope text-neutral-800 text-md">password</label>
+          <input
+            id="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            placeholder="enter your password"
+            value={form.password}
+            aria-invalid={!!error}
+            onChange={(e) => update("password", e.target.value)}
+            className={inputClass}
+          />
+        </div>
+        <div className="min-h-5 w-full">
+          <AnimatePresence initial={false}>
+            {error && (
+              <motion.p
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                className="font-manrope text-sm text-red-600"
+              >
+                {error}
+              </motion.p>
+            )}
+          </AnimatePresence>
         </div>
         <div className="bg-neutral-800 p-1 flex items-center justify-center rounded-sm active:scale-98 transition-all duration-300 ease-out">
           <button
-            className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600"
+            type="submit"
+            disabled={submitting}
+            className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600 disabled:cursor-default"
           >
-            <div className="font-manrope text-white text-center cursor-pointer">{submitting ? <div className = 'flex items-center justify-center'><Spinner/></div> : 'login'}</div>
+            <div className="font-manrope text-white text-center cursor-pointer">
+              {submitting ? <div className="flex items-center justify-center"><Spinner /></div> : "login"}
+            </div>
           </button>
         </div>
-        <div className = ''>
-          <p className = 'text-neutral-500 text-center font-manrope'>don't have an account? <a className = 'text-black cursor-pointer border-b border-neutral-400' href='/register'>register</a></p>
-        </div>
+        <p className="text-neutral-500 text-center font-manrope">
+          don't have an account?{" "}
+          <Link className="text-black border-b border-neutral-400" href="/register">register</Link>
+        </p>
       </form>
     </div>
   )

@@ -40,7 +40,7 @@ def set_auth_cookie(response : Response , token : str):
 def register(request : RegisterRequest , response : Response , db : Session = Depends(get_db)):
     existing  = db.query(User).filter(User.email == request.email).first()
     if existing:
-        raise HTTPException(status_code = 400 , detail = "email already exist")
+        raise HTTPException(status_code = 409 , detail = "email already exist")
 
     user = User(
         id = str(uuid.uuid4()),
