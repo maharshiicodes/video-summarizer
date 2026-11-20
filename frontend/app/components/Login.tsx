@@ -6,6 +6,9 @@ import Spinner from "./Spinner";
 import {useRouter} from "next/navigation"
 import { useAuthStore } from "../store/authStore";
 import type { User } from "../lib/types";
+import { redirect } from "next/navigation"
+
+
 
 interface LoginProps{
   email: string;
@@ -16,17 +19,17 @@ export default function Login() {
   const [form, setForm] = useState<LoginProps>({ 'email': '', 'password': '' })
   const [submitting, setSubmitting] = useState<boolean>(false);
   const setUser = useAuthStore((s) => s.setUser)
-
+  
   async function handleSubmit(e : React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     try {
       const res = await axios.post(`${API_URL}/login`, form , { withCredentials: true })
       const data: User = res.data
-      console.log(data)
+      // console.log(data)
       if (res.status === 200) {
         setUser(data)
-        router.push('/dashboard')
+        router.replace('/dashboard')
       }
     } catch (e) {
       
@@ -39,7 +42,7 @@ export default function Login() {
   
   return (
     <div className="w-full min-h-screen flex items-center justify-center bg-neutral-100">
-      <form className="bg-white flex flex-col items-start gap-4 p-20 border border-neutral-300 border-2 w-100 h-120 rounded-xl hover:rounded-3xl shadow-md shadow-neutral-800 transition-all ease-out">
+      <form className="bg-white flex flex-col items-start gap-4 p-20 border border-neutral-300 border-2 w-100 h-120 rounded-xl hover:rounded-3xl shadow-md shadow-neutral-800 transition-all ease-out" onSubmit={handleSubmit}>
         <div className = ''>
           <h1 className = 'font-manrope text-2xl text-neutral-800 pb-2'>login to your account</h1>
         </div>
@@ -53,10 +56,9 @@ export default function Login() {
           <input type="password" placeholder="enter your password" className="placeholder:text-neutral-400 border border-neutral-300 rounded-md p-2 focus:outline-none focus:border-neutral-400 text-neutral-800 font-manrope"
           onChange={ (e) => setForm({...form,password : e.target.value})}/>
         </div>
-        <div className="bg-neutral-800 p-1 flex items-center justify-center rounded-sm">
+        <div className="bg-neutral-800 p-1 flex items-center justify-center rounded-sm active:scale-98 transition-all duration-300 ease-out">
           <button
-            onClick={handleSubmit}
-            className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600 active:scale-99 transition-all ease-out inset-shadow-sm hover:inset-shadow-neutral-100/50"
+            className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600"
           >
             <div className="font-manrope text-white text-center cursor-pointer">{submitting ? <div className = 'flex items-center justify-center'><Spinner/></div> : 'login'}</div>
           </button>

@@ -54,7 +54,7 @@ export default function Login() {
           <input type="password" placeholder="enter your password" className="placeholder:text-neutral-400 border border-neutral-300 rounded-md p-2 focus:outline-none focus:border-neutral-400 text-neutral-800 font-manrope"
           onChange={ (e) => setForm({...form,password : e.target.value})}/>
         </div>
-        <div className="bg-neutral-800 p-1 flex items-center justify-center rounded-sm">
+        <div className="bg-neutral-800 p-1 flex items-center justify-center rounded-sm active:scale-98 transition-all duration-300 ease-out">
           <button
             onClick={handleSubmit}
             className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600 active:scale-99 transition-all ease-out"
