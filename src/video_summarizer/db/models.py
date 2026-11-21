@@ -33,6 +33,7 @@ class UserVideo(Base):
     user_id = Column(String, ForeignKey("users.id"), nullable=False)
     video_id = Column(String, ForeignKey("videos.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    title = Column(String,nullable=False)
 
 class ChatMessage(Base):
     __tablename__ = "chat_messages"

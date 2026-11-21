@@ -7,6 +7,8 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_pinecone import PineconeVectorStore
 import re
 
+load_dotenv()
+
 PINECONE_INDEX_NAME = os.getenv("PINECONE_INDEX_NAME", "youtube-rag")
 
 def extract_video_id(url: str) -> str:
@@ -17,7 +19,7 @@ def extract_video_id(url: str) -> str:
     return match.group(1)
 
 
-load_dotenv()
+
 embedding_model = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
 def ingest_video(url : str , video_id : str):

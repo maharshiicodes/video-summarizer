@@ -49,7 +49,7 @@ def get_history(video_id : str , db : Session = Depends(get_db) , current_user :
 
 @router.get("/videos")
 def get_videos(db:Session = Depends(get_db) , current_user : User = Depends(get_current_user)):
-    results = (db.query(Video).join(UserVideo,UserVideo.video_id == Video.id).filter(UserVideo.user_id == current_user.id).all())
+    results = db.query(UserVideo.video_id,UserVideo.title,Video.status).join(Video,Video.id == UserVideo.video_id).filter(UserVideo.user_id == current_user.id).order_by(UserVideo.created_at.desc()).all()
     return [
-        {"video_id" :  v.id , "video_title" : v.title , "video_status" : v.status} for v in results
+        {"video_id" :  v.video_id , "video_title" : v.title , "video_status" : v.status} for v in results
     ]
