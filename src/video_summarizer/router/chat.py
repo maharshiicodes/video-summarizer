@@ -16,7 +16,7 @@ def chat(request : ChatRequest,db : Session = Depends(get_db) , current_user : U
     access = db.query(UserVideo).filter(UserVideo.user_id == current_user.id , UserVideo.video_id == request.video_id).first()
     if not access:
         raise HTTPException(status_code = 404 , detail = "video not found - ingest if first")
-    answer = query_video(request.video_id,request.question,db)
+    
     db.add(ChatMessage(
         id = str(uuid.uuid4()),
         user_id = current_user.id,
@@ -24,6 +24,10 @@ def chat(request : ChatRequest,db : Session = Depends(get_db) , current_user : U
         role = "user",
         content = request.question
     ))
+    db.commit()
+    
+    answer = query_video(request.video_id,request.question,db)
+    
     db.add(ChatMessage(
         id = str(uuid.uuid4()),
         user_id = current_user.id,
@@ -36,7 +40,7 @@ def chat(request : ChatRequest,db : Session = Depends(get_db) , current_user : U
 
 @router.get("/chat/{video_id}")
 def get_history(video_id : str , db : Session = Depends(get_db) , current_user : User = Depends(get_current_user)):
-    access = db.query(UserVideo).filter(UserVideo.user_id == current_user.id , UserVideo.video_id == video_id)
+    access = db.query(UserVideo).filter(UserVideo.user_id == current_user.id , UserVideo.video_id == video_id).first()
     if not access:
         raise HTTPException(status_code = 404 , detail = "video not found - ingest it first")
     

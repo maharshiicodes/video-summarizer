@@ -11,3 +11,9 @@ export interface Video{
 }
 
 export type VideoList = Video[]
+
+export interface ChatMessage {
+  role: "user" | "assistant"
+  content: string
+  created_at: string
+}
