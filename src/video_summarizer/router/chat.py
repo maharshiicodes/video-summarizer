@@ -3,7 +3,7 @@ from video_summarizer.models.schema import ChatRequest
 from video_summarizer.db.database import get_db
 from sqlalchemy.orm import Session
 from video_summarizer.services.rag import query_video
-from video_summarizer.db.models import Video , UserVideo , ChatMessage, User
+from video_summarizer.db.models import Video , UserVideo , ChatMessage, User,VideoStatus
 from video_summarizer.auth.dependencies import get_current_user
 import uuid
 router = APIRouter()
@@ -14,6 +14,8 @@ def chat(request : ChatRequest,db : Session = Depends(get_db) , current_user : U
     if not video:
         raise HTTPException(status_code = 404 , detail = "video not found - ingest it first")
     access = db.query(UserVideo).filter(UserVideo.user_id == current_user.id , UserVideo.video_id == request.video_id).first()
+    if video.status is not VideoStatus.ready:
+        raise HTTPException(status_code=409, detail="video is not ready yet")
     if not access:
         raise HTTPException(status_code = 404 , detail = "video not found - ingest if first")
     

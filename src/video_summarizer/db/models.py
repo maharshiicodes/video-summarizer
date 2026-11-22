@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, ForeignKey, DateTime, Text, Enum,Integer
+from sqlalchemy import Column, String, ForeignKey, DateTime, Text, Enum,Integer,UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 import uuid
@@ -29,6 +29,7 @@ class Video(Base):
 
 class UserVideo(Base):
     __tablename__ = "user_videos"
+    __table_args__ = (UniqueConstraint("user_id", "video_id", name="uq_user_video"),)
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String, ForeignKey("users.id"), nullable=False)
     video_id = Column(String, ForeignKey("videos.id"), nullable=False)
