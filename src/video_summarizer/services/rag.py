@@ -57,7 +57,7 @@ def query_video(video_id : str,question : str , db : Session) -> str:
                 You are a binge watcher and a helpful AI assistant who have watched tons and tons of youtube videos and you are an expert to explain youtube videos.
                 Use ONLY the provided context to answer the question.
                 If the answer is not present in the context,
-                say : "I could not find the answer in the document"
+                say : "I could not find the answer in the video"
     
     
                 """
