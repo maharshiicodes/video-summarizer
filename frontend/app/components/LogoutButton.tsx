@@ -1,35 +1,32 @@
 'use client'
-import { API_URL } from "@/app/lib/api"
 import { useState } from "react"
-import axios from 'axios'
-import{useRouter} from 'next/navigation'
+import axios from "axios"
+import { useRouter } from "next/navigation"
+import { API_URL } from "@/app/lib/api"
+
 export default function Logout() {
-  const [loggingOut , setLoggingOut] = useState<boolean>(false)
   const router = useRouter()
+  const [loggingOut, setLoggingOut] = useState(false)
+
   async function handleLogout() {
+    if (loggingOut) return
+    setLoggingOut(true)
     try {
-      setLoggingOut(true)
-      await axios.post(`${API_URL}/logout`,null,{withCredentials : true})
-      router.replace('/login')
+      await axios.post(`${API_URL}/logout`, null, { withCredentials: true })
+      router.replace("/login")
       router.refresh()
-    }
-    catch (error) {
-      console.log(error)
-    } finally {
+    } catch {
       setLoggingOut(false)
     }
   }
+
   return (
-    <div className="bg-neutral-800 p-1 flex items-center justify-center rounded-sm active:scale-98 transition-all duration-300 ease-out">
-      <button
-        onClick={handleLogout}
-        disabled={loggingOut}
-        className="w-55 bg-neutral-800 h-10 rounded-sm border border-neutral-600 cursor-pointer"
-      >
-        <div className="font-manrope text-white text-center cursor-pointer">
-          logout
-        </div>
-      </button>
-    </div>
+    <button
+      onClick={handleLogout}
+      disabled={loggingOut}
+      className="-mr-2 cursor-pointer rounded-md px-2 py-1 font-manrope text-sm text-neutral-500 transition-[color,transform] duration-150 hover:text-neutral-900 active:scale-98 disabled:cursor-default disabled:opacity-50"
+    >
+      {loggingOut ? "logging out" : "logout"}
+    </button>
   )
 }
