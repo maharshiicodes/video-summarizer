@@ -17,7 +17,7 @@ const item = {
 
 export default function Hero() {
   return (
-    <section className="relative isolate flex min-h-svh flex-col overflow-hidden bg-neutral-50">
+    <section className="relative isolate flex min-h-svh flex-col overflow-hidden bg-[linear-gradient(to_bottom,#fafafa_0%,#fafafa_50%,#0a0a0a_100%)]">
       <HeroBackground src="/hero1.png" />
       <Navbar />
       <motion.div
