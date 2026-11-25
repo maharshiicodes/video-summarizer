@@ -1,375 +1,21 @@
 'use client'
 import { useEffect, useRef, useState } from "react"
-import {
-  AnimatePresence,
-  animate,
-  motion,
-  useInView,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from "motion/react"
-import { ease } from "@/app/lib/motion"
+import Image from "next/image"
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react"
 
-const calm = { type: "spring", stiffness: 140, damping: 24, mass: 1 } as const
-const snappy = { type: "spring", stiffness: 200, damping: 26 } as const
-
+const HERO_SRC = "/hero1.png"
 const BLUE = "#5b8fff"
-const VIOLET = "#a78bfa"
+const travel = [0.45, 0, 0.1, 1] as const
+const arrive = [0.25, 0.8, 0.25, 1] as const
 
-const bubble =
-  "max-w-[85%] self-end rounded-xl rounded-br-sm bg-neutral-800 px-3 py-1.5 font-manrope text-xs text-neutral-100"
-
-const askFlow = [
-  { q: "summarize this in one line", a: "Finish small projects and show them to the right people." },
-  { q: "what was his first paid project?", a: "A small login page, which turned into a paid monthly gig." },
-  { q: "list the key steps", a: "Pick something small, ship it fast, then show it to people who can hire you." },
-]
-
-type AskPhase = "typing" | "ready" | "vanish" | "answer"
-
-interface Particle {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  life: number
-  decay: number
-}
-
-function VanishAsk({ active }: { active: boolean }) {
-  const [i, setI] = useState(0)
-  const [n, setN] = useState(0)
-  const [phase, setPhase] = useState<AskPhase>("typing")
-  const textRef = useRef<HTMLSpanElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const q = askFlow[i].q
-  const shown: AskPhase = active ? phase : "answer"
-
+function useSequence(durations: readonly number[], active: boolean, start = 0) {
+  const [s, setS] = useState(start)
   useEffect(() => {
     if (!active) return
-    let id: ReturnType<typeof setTimeout>
-    if (phase === "typing") {
-      id = n < q.length ? setTimeout(() => setN(n + 1), 45) : setTimeout(() => setPhase("ready"), 450)
-    } else if (phase === "ready") {
-      id = setTimeout(() => setPhase("vanish"), 350)
-    } else if (phase === "vanish") {
-      id = setTimeout(() => setPhase("answer"), 750)
-    } else {
-      id = setTimeout(() => {
-        setI((x) => (x + 1) % askFlow.length)
-        setN(0)
-        setPhase("typing")
-      }, 3200)
-    }
+    const id = setTimeout(() => setS((x) => (x + 1) % durations.length), durations[s])
     return () => clearTimeout(id)
-  }, [active, phase, n, q.length])
-
-  useEffect(() => {
-    if (phase !== "vanish") return
-    const span = textRef.current
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext("2d", { willReadFrequently: true })
-    if (!span || !canvas || !ctx) return
-
-    const rect = span.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const w = Math.ceil(rect.width) + 120
-    const h = Math.ceil(rect.height) + 40
-    canvas.width = Math.round(w * dpr)
-    canvas.height = Math.round(h * dpr)
-    canvas.style.width = `${w}px`
-    canvas.style.height = `${h}px`
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-    const style = getComputedStyle(span)
-    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-    ctx.fillStyle = "#e5e5e5"
-    ctx.textBaseline = "middle"
-    ctx.fillText(span.textContent ?? "", 0, h / 2)
-
-    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-    const particles: Particle[] = []
-    const step = Math.max(1, Math.round(2 * dpr))
-    for (let py = 0; py < canvas.height; py += step) {
-      for (let px = 0; px < canvas.width; px += step) {
-        if (data[(py * canvas.width + px) * 4 + 3] > 128) {
-          particles.push({
-            x: px / dpr,
-            y: py / dpr,
-            vx: 0.4 + Math.random() * 1.6,
-            vy: (Math.random() - 0.5) * 0.9,
-            life: 1,
-            decay: 0.012 + Math.random() * 0.02,
-          })
-        }
-      }
-    }
-
-    let raf = 0
-    const tick = () => {
-      ctx.clearRect(0, 0, w, h)
-      let alive = 0
-      for (const p of particles) {
-        if (p.life <= 0) continue
-        alive++
-        p.x += p.vx
-        p.y += p.vy
-        p.vy -= 0.01
-        p.life -= p.decay
-        ctx.globalAlpha = Math.max(0, p.life)
-        ctx.fillRect(p.x, p.y, 1.4, 1.4)
-      }
-      ctx.globalAlpha = 1
-      if (alive) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => {
-      cancelAnimationFrame(raf)
-      ctx.clearRect(0, 0, w, h)
-    }
-  }, [phase])
-
-  const hideText = shown === "vanish" || shown === "answer"
-  const showPlaceholder = shown === "answer" || n === 0
-
-  return (
-    <div className="relative flex h-full w-full flex-col items-center justify-end gap-4 pb-8">
-      <div className="absolute left-5 top-5 flex items-center gap-2 rounded-lg bg-neutral-950/80 p-1 pr-3 ring-1 ring-white/10">
-        <span className="aspect-video w-8 rounded-[5px] bg-linear-to-br from-emerald-300 via-teal-600 to-slate-900" />
-        <span className="font-manrope text-[11px] text-neutral-400">a talk on shipping</span>
-      </div>
-
-      <div className="flex h-28 w-[78%] items-end">
-        <AnimatePresence mode="wait">
-          {shown === "answer" && (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 16, filter: "blur(6px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}
-              transition={calm}
-              className="w-full rounded-xl bg-neutral-950/90 p-4 shadow-[0_14px_30px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10"
-            >
-              <p className="font-manrope text-[11px] text-neutral-500">Brook</p>
-              <p className="mt-1 font-manrope text-sm leading-6 text-neutral-200">{askFlow[i].a}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      <div className="flex w-[78%] items-center justify-between gap-3 rounded-2xl bg-neutral-950/90 p-2 pl-4 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
-        <div className="relative flex h-6 min-w-0 flex-1 items-center">
-          {showPlaceholder && (
-            <span className="absolute left-0 font-manrope text-sm text-neutral-500">ask about this video</span>
-          )}
-          <span
-            ref={textRef}
-            className={`whitespace-nowrap font-manrope text-sm text-neutral-200 ${hideText ? "opacity-0" : ""}`}
-          >
-            {q.slice(0, n)}
-          </span>
-          {shown === "typing" && n > 0 && (
-            <motion.span
-              className="ml-px inline-block h-4 w-px bg-neutral-300"
-              animate={{ opacity: [1, 1, 0, 0] }}
-              transition={{ duration: 1, times: [0, 0.5, 0.5, 1], repeat: Infinity, ease: "linear" }}
-            />
-          )}
-          <canvas ref={canvasRef} className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2" />
-        </div>
-        <motion.span
-          animate={{
-            opacity: n > 0 && !hideText ? 1 : 0.4,
-            scale: shown === "ready" ? [1, 0.88, 1] : 1,
-          }}
-          transition={{ duration: 0.3, ease }}
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-b from-[#5b8fff] to-[#2f6bf0] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
-        >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
-          </svg>
-        </motion.span>
-      </div>
-    </div>
-  )
-}
-
-interface Path {
-  x: number[]
-  y: number[]
-}
-
-function usePointer(active: boolean, path: Path) {
-  const ref = useRef<HTMLDivElement>(null)
-  const rawX = useMotionValue(path.x[0])
-  const rawY = useMotionValue(path.y[0])
-  const x = useSpring(rawX, { stiffness: 180, damping: 28 })
-  const y = useSpring(rawY, { stiffness: 180, damping: 28 })
-  const [hovering, setHovering] = useState(false)
-
-  useEffect(() => {
-    if (!active || hovering) return
-    const ax = animate(rawX, [rawX.get(), ...path.x.slice(1), rawX.get()], { duration: 9, repeat: Infinity, ease: "easeInOut" })
-    const ay = animate(rawY, [rawY.get(), ...path.y.slice(1), rawY.get()], { duration: 9, repeat: Infinity, ease: "easeInOut" })
-    return () => {
-      ax.stop()
-      ay.stop()
-    }
-  }, [active, hovering, rawX, rawY, path])
-
-  const bind = {
-    ref,
-    onPointerEnter: (e: React.PointerEvent) => {
-      if (e.pointerType === "mouse") setHovering(true)
-    },
-    onPointerLeave: () => setHovering(false),
-    onPointerMove: (e: React.PointerEvent) => {
-      if (e.pointerType !== "mouse") return
-      const r = ref.current?.getBoundingClientRect()
-      if (!r) return
-      rawX.set(((e.clientX - r.left) / r.width) * 100)
-      rawY.set(((e.clientY - r.top) / r.height) * 100)
-    },
-  }
-
-  return { bind, x, y }
-}
-
-const spotText =
-  "He talks about his first freelance client, how he shipped a small login page, and why finishing beats being perfect. Later he covers landing an internship and leading a small team."
-
-const spotPath: Path = { x: [20, 55, 80, 45, 20], y: [40, 30, 55, 75, 40] }
-
-function Spotlight({ active }: { active: boolean }) {
-  const { bind, x, y } = usePointer(active, spotPath)
-  const clip = useMotionTemplate`circle(56px at ${x}% ${y}%)`
-  const glow = useMotionTemplate`radial-gradient(120px circle at ${x}% ${y}%, rgba(91,143,255,0.12), transparent 70%)`
-
-  return (
-    <div className="flex h-full w-[88%] flex-col justify-center gap-3">
-      <p className={bubble}>what's the pricing?</p>
-      <motion.div
-        {...bind}
-        className="relative cursor-none select-none rounded-lg p-3 font-manrope text-[13px] leading-6"
-        style={{ backgroundImage: glow }}
-      >
-        <p className="text-neutral-700">{spotText}</p>
-        <motion.p aria-hidden className="absolute inset-0 p-3 text-neutral-300" style={{ clipPath: clip, WebkitClipPath: clip }}>
-          {spotText}
-        </motion.p>
-      </motion.div>
-      <motion.p
-        initial={{ opacity: 0, y: 6 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.8 }}
-        transition={{ ...calm, delay: 2.2 }}
-        className="font-manrope text-xs text-neutral-300"
-      >
-        That isn't covered in this video.
-      </motion.p>
-    </div>
-  )
-}
-
-const libraryVideos = [
-  { name: "system design basics", thumb: "from-sky-300 via-blue-500 to-indigo-900", fan: { x: -1, y: 10, rotate: -7 } },
-  { name: "a talk on shipping", thumb: "from-emerald-300 via-teal-600 to-slate-900", fan: { x: -0.34, y: -4, rotate: -2 } },
-  { name: "lecture 4: graphs", thumb: "from-amber-200 via-rose-400 to-purple-900", fan: { x: 0.34, y: -4, rotate: 3 } },
-  { name: "pricing deep dive", thumb: "from-blue-300 via-sky-600 to-neutral-900", fan: { x: 1, y: 10, rotate: 7 } },
-]
-
-const idleOrder = [1, null, 3, null, 0, null, 2, null]
-
-function LibraryStack({ active }: { active: boolean }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [spread, setSpread] = useState(90)
-  const [open, setOpen] = useState<number | null>(null)
-  const [touched, setTouched] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const measure = () => setSpread(Math.min(100, el.clientWidth * 0.24))
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!active || touched) return
-    let step = 0
-    const id = setInterval(() => {
-      step = (step + 1) % idleOrder.length
-      setOpen(idleOrder[step])
-    }, 2400)
-    return () => clearInterval(id)
-  }, [active, touched])
-
-  function choose(i: number) {
-    setTouched(true)
-    setOpen((cur) => (cur === i ? null : i))
-  }
-
-  const rest = libraryVideos.map((_, i) => i).filter((i) => i !== open)
-
-  return (
-    <div
-      ref={ref}
-      className="relative h-full w-full"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          setTouched(true)
-          setOpen(null)
-        }
-      }}
-    >
-      {libraryVideos.map((v, i) => {
-        const isOpen = open === i
-        const row = rest.indexOf(i)
-        const target =
-          open === null
-            ? { x: v.fan.x * spread, y: v.fan.y, rotate: v.fan.rotate, scale: 1, zIndex: 10 + i }
-            : isOpen
-              ? { x: 0, y: -34, rotate: 0, scale: 1.18, zIndex: 40 }
-              : { x: (row - 1) * spread * 0.9, y: 92, rotate: 0, scale: 0.7, zIndex: 20 + row }
-
-        return (
-          <motion.button
-            key={v.name}
-            type="button"
-            aria-pressed={isOpen}
-            aria-label={`open ${v.name}`}
-            onClick={() => choose(i)}
-            initial={false}
-            animate={target}
-            whileHover={open === null ? { y: v.fan.y - 10 } : undefined}
-            transition={snappy}
-            className="absolute left-1/2 top-1/2 w-28 -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-xl bg-neutral-950/90 p-1 text-left shadow-[0_14px_30px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10"
-          >
-            <span className={`block aspect-video rounded-lg bg-linear-to-br ${v.thumb}`} />
-            <span className="block truncate px-1 pb-0.5 pt-1.5 font-manrope text-[10px] text-neutral-200">{v.name}</span>
-            <AnimatePresence initial={false}>
-              {isOpen && (
-                <motion.span
-                  key="meta"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ height: snappy, opacity: { duration: 0.2 } }}
-                  className="block overflow-hidden px-1 font-manrope text-[9px] text-neutral-500"
-                >
-                  <span className="block pb-1">3 messages saved</span>
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </motion.button>
-        )
-      })}
-    </div>
-  )
+  }, [s, active, durations])
+  return s
 }
 
 function useSize() {
@@ -387,184 +33,544 @@ function useSize() {
   return [ref, size] as const
 }
 
-function Beam({
-  d,
-  color,
-  active,
-  delay = 0,
-  duration = 1.4,
-  repeatDelay = 1.6,
-}: {
-  d: string
-  color: string
-  active: boolean
-  delay?: number
-  duration?: number
-  repeatDelay?: number
-}) {
+function clock(total: number) {
+  const s = Math.round(total)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`
+}
+
+function Spinner() {
   return (
-    <>
-      <path d={d} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
-      {active && (
-        <motion.path
-          d={d}
-          fill="none"
-          stroke={color}
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          initial={{ pathLength: 0.2, pathOffset: 0, opacity: 0 }}
-          animate={{ pathOffset: [0, 0.8], opacity: [0, 1, 1, 0] }}
-          transition={{
-            duration,
-            delay,
-            repeat: Infinity,
-            repeatDelay,
-            ease: [0.45, 0, 0.55, 1],
-            opacity: { duration, delay, repeat: Infinity, repeatDelay, times: [0, 0.15, 0.85, 1] },
-          }}
-        />
-      )}
-    </>
+    <motion.svg
+      width="14"
+      height="14"
+      viewBox="0 0 16 16"
+      animate={{ rotate: 360 }}
+      transition={{ duration: 0.8, ease: "linear", repeat: Infinity }}
+    >
+      <circle cx="8" cy="8" r="6" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" />
+      <path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+    </motion.svg>
   )
 }
 
-const meaningPassages = [
-  { x: 0.14, text: "freelanced to earn in college", kind: "exact" as const },
-  { x: 0.38, text: "role paid ₹20,000 a month", kind: "meaning" as const },
-  { x: 0.62, text: "shipped a small login page", kind: null },
-  { x: 0.86, text: "his first real salary", kind: "meaning" as const },
+const VIDEO_TITLE = "senior engineer larp"
+const QUESTION = "what has been talked about ai cloud system in this video?"
+
+type Block = { kind: "p" | "h" | "li"; content: React.ReactNode }
+
+const answer: Block[] = [
+  {
+    kind: "p",
+    content: "The video describes a cloud‑native AI coding harness – a system that runs many AI “agents” (over 100 of them) in isolated cloud sandboxes.",
+  },
+  { kind: "h", content: "What it is:" },
+  {
+    kind: "li",
+    content: "A set of black‑box‑like components that can be plugged together via “USB adapters” (i.e., simple interfaces) to pass information between them.",
+  },
+  {
+    kind: "li",
+    content: (
+      <>
+        When a user sends a message to the website, the request hits a controller layer (
+        <code className="rounded-md bg-neutral-800 px-1.5 py-0.5 text-[12px] text-neutral-200">send‑message</code> endpoint).
+      </>
+    ),
+  },
+  {
+    kind: "li",
+    content: "The logic layer (the “brain”) then spins up a Docker container, starts the agent loop, and lets the AI agents do their work.",
+  },
 ]
 
-const ringFor = { exact: "ring-[#5b8fff]/50", meaning: "ring-[#a78bfa]/50" }
+const BLOCKS = answer.length
+const heroTimeline = [600, 900, 1700, ...Array(BLOCKS - 1).fill(450), 3400, 600] as const
+const FINAL = 2 + BLOCKS
+const EXIT = 3 + BLOCKS
 
-function MeaningFlow({ active }: { active: boolean }) {
-  const [ref, { w, h }] = useSize()
-  const mid = w / 2
-  const chipTop = h * 0.17
-  const chipBottom = chipTop + 32
-  const busY = h * 0.42
-  const nodeY = h * 0.6
-  const answerY = h * 0.86
-  const r = 8
+function AnswerBlock({ block }: { block: Block }) {
+  if (block.kind === "h") return <p className="pb-2 font-semibold text-neutral-100">{block.content}</p>
+  if (block.kind === "li")
+    return (
+      <div className="flex gap-2.5 pb-2">
+        <span className="mt-[9px] size-1 shrink-0 rounded-full bg-neutral-500" />
+        <span>{block.content}</span>
+      </div>
+    )
+  return <p className="pb-3">{block.content}</p>
+}
 
-  function route(cx: number, toNode: boolean) {
-    const dir = cx < mid ? 1 : -1
-    const down = `M ${cx} ${chipBottom} L ${cx} ${busY - r} Q ${cx} ${busY} ${cx + dir * r} ${busY}`
-    if (!toNode) return `${down} L ${mid - dir * r} ${busY}`
-    return `${down} L ${mid - dir * r} ${busY} Q ${mid} ${busY} ${mid} ${busY + r} L ${mid} ${nodeY - 14}`
-  }
+function Thinking() {
+  return (
+    <motion.span
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className="absolute left-0 top-0 font-manrope text-[13px] leading-[22px]"
+    >
+      <motion.span
+        className="bg-clip-text text-transparent"
+        style={{
+          backgroundImage: "linear-gradient(90deg, #737373 0%, #737373 40%, #e5e5e5 50%, #737373 60%, #737373 100%)",
+          backgroundSize: "250% 100%",
+        }}
+        animate={{ backgroundPosition: ["100% 0%", "0% 0%"] }}
+        transition={{ duration: 1.6, ease: "linear", repeat: Infinity }}
+      >
+        thinking
+      </motion.span>
+    </motion.span>
+  )
+}
+
+function AskHero({ active, reduce }: { active: boolean; reduce: boolean }) {
+  const running = active && !reduce
+  const s = useSequence(heroTimeline, running, FINAL)
+  const shown = running ? s : FINAL
+  const exiting = shown === EXIT
+  const count = exiting ? BLOCKS : Math.max(0, Math.min(BLOCKS, shown - 2))
+  const fade = "linear-gradient(to bottom, #000 65%, transparent)"
 
   return (
-    <div ref={ref} className="relative h-full w-full">
+    <div className="absolute -bottom-px -right-px left-4 top-4 overflow-hidden rounded-tl-xl bg-neutral-950 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
+      <div className="flex h-11 items-center gap-2.5 border-b border-white/5 px-4">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#a3a3a3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 3.5 5.5 8l4.5 4.5" />
+        </svg>
+        <span className="aspect-video w-9 shrink-0 rounded-[4px] bg-linear-to-br from-sky-300 via-blue-600 to-indigo-950" />
+        <span className="truncate font-manrope text-[13px] font-medium text-neutral-100">{VIDEO_TITLE}</span>
+      </div>
+
+      <div
+        className="relative h-[calc(100%-44px)] overflow-hidden px-6 pt-5"
+        style={{ maskImage: fade, WebkitMaskImage: fade }}
+      >
+        <motion.div
+          initial={false}
+          animate={{ opacity: exiting ? 0 : 1, y: exiting ? -6 : 0 }}
+          transition={{ duration: 0.4, ease: travel }}
+          className="mx-auto flex max-w-xl flex-col gap-4 font-manrope text-[13px] leading-[22px] text-neutral-300"
+        >
+          {shown >= 1 && (
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: arrive }}
+              className="max-w-[80%] self-end rounded-2xl rounded-br-md bg-neutral-800 px-3.5 py-2 text-neutral-100"
+            >
+              {QUESTION}
+            </motion.p>
+          )}
+          <div className="relative min-h-[22px]">
+            <AnimatePresence>{shown === 2 && <Thinking key="thinking" />}</AnimatePresence>
+            {answer.slice(0, count).map((block, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                transition={{ height: { duration: 0.35, ease: travel }, opacity: { duration: 0.3, delay: 0.08 } }}
+                className="overflow-hidden"
+              >
+                <AnswerBlock block={block} />
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  )
+}
+
+const NEW_TITLE = "lecture 4: graphs"
+const NEW_LINK = "https://youtube.com/watch?v=Qm7tR4wA2xE"
+
+type AddStep = 0 | 1 | 2 | 3 | 4 | 5
+
+function Caret() {
+  return (
+    <motion.span
+      className="ml-px inline-block h-3.5 w-px translate-y-[2px] bg-neutral-300"
+      animate={{ opacity: [1, 1, 0, 0] }}
+      transition={{ duration: 1, times: [0, 0.5, 0.5, 1], repeat: Infinity, ease: "linear" }}
+    />
+  )
+}
+
+function Field({ label, focused, children }: { label: string; focused: boolean; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="font-manrope text-[12px] text-neutral-400">{label}</span>
+      <motion.div
+        initial={false}
+        animate={{ boxShadow: focused ? "0 0 0 1px rgba(91,143,255,0.7)" : "0 0 0 1px rgba(255,255,255,0.1)" }}
+        transition={{ duration: 0.15 }}
+        className="flex h-9 items-center overflow-hidden whitespace-nowrap rounded-lg bg-neutral-950 px-3 font-manrope text-[13px] text-neutral-100"
+      >
+        {children}
+      </motion.div>
+    </div>
+  )
+}
+
+function AddVideoVisual({
+  played,
+  reduce,
+  onDone,
+}: {
+  played: boolean
+  reduce: boolean
+  onDone: (done: boolean) => void
+}) {
+  const [step, setStep] = useState<AddStep>(reduce ? 5 : 0)
+  const [n, setN] = useState(reduce ? NEW_TITLE.length : 0)
+
+  useEffect(() => {
+    if (reduce) {
+      setStep(5)
+      setN(NEW_TITLE.length)
+      onDone(true)
+      return
+    }
+    if (!played) return
+    const timers: number[] = []
+    const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms))
+    let t = 450
+    at(t, () => setStep(1))
+    t += 600
+    at(t, () => setStep(2))
+    for (let i = 1; i <= NEW_TITLE.length; i++) {
+      t += 55
+      at(t, () => setN(i))
+    }
+    t += 400
+    at(t, () => setStep(3))
+    t += 160
+    at(t, () => setStep(4))
+    t += 1100
+    at(t, () => {
+      setStep(5)
+      onDone(true)
+    })
+    return () => timers.forEach(clearTimeout)
+  }, [played, reduce, onDone])
+
+  const pressing = step === 3
+  const loading = step === 4
+
+  return (
+    <div className="absolute -right-6 left-4 top-4 rounded-tl-xl bg-neutral-900 p-5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
+      <p className="font-manrope text-[15px] font-medium text-neutral-100">add a video</p>
+      <p className="mt-0.5 font-manrope text-[12px] text-neutral-500">paste a youtube link and give it a name.</p>
+
+      <div className="mt-4 flex flex-col gap-3">
+        <Field label="youtube link" focused={step === 1}>
+          <AnimatePresence initial={false} mode="wait">
+            {step >= 1 ? (
+              <motion.span key="link" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="truncate">
+                {NEW_LINK}
+              </motion.span>
+            ) : (
+              <motion.span key="ph" exit={{ opacity: 0 }} className="text-neutral-600">
+                https://youtube.com/watch?v=...
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </Field>
+        <Field label="name" focused={step === 2}>
+          {n > 0 ? <span>{NEW_TITLE.slice(0, n)}</span> : <span className="text-neutral-600">what should we call it?</span>}
+          {step === 2 && <Caret />}
+        </Field>
+      </div>
+
+      <div className="mt-5 flex items-center justify-end gap-2 pr-6">
+        <span className="px-3 py-2 font-manrope text-[13px] text-neutral-500">cancel</span>
+        <motion.span
+          initial={false}
+          animate={{ scale: pressing ? 0.95 : 1, filter: pressing ? "brightness(0.88)" : "brightness(1)" }}
+          transition={{ duration: 0.12 }}
+          className="relative flex h-9 w-16 items-center justify-center overflow-hidden rounded-[10px] bg-linear-to-b from-[#5b8fff] to-[#2f6bf0] font-manrope text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_-8px_rgba(37,99,235,0.55)]"
+        >
+          <AnimatePresence initial={false} mode="wait">
+            {loading ? (
+              <motion.span key="spin" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={{ duration: 0.12 }}>
+                <Spinner />
+              </motion.span>
+            ) : (
+              <motion.span key="label" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+                add
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.span>
+      </div>
+    </div>
+  )
+}
+
+function MiniPixels({ run }: { run: boolean }) {
+  return (
+    <div className="absolute inset-0 grid grid-cols-16 grid-rows-9 gap-px bg-neutral-950 p-px">
+      {Array.from({ length: 144 }, (_, i) => {
+        const c = i % 16
+        const r = Math.floor(i / 16)
+        return (
+          <motion.span
+            key={i}
+            className="bg-[#3b7bff]"
+            initial={{ opacity: 0.2 }}
+            animate={run ? { opacity: [0.15, 0.8, 0.15] } : { opacity: 0.25 }}
+            transition={run ? { duration: 1.6, repeat: Infinity, ease: "easeInOut", delay: (c + r) * 0.04 } : { duration: 0 }}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+const library = [
+  { id: "a", thumb: "from-emerald-300 via-teal-600 to-slate-900", bar: "62%" },
+  { id: "b", thumb: "from-amber-200 via-rose-400 to-purple-900", bar: "48%" },
+  { id: "c", thumb: "from-blue-300 via-sky-600 to-neutral-900", bar: "70%" },
+]
+
+function ReadsVisual({ go, reduce }: { go: boolean; reduce: boolean }) {
+  const [arrived, setArrived] = useState(reduce)
+  const [ready, setReady] = useState(reduce)
+
+  useEffect(() => {
+    if (reduce) {
+      setArrived(true)
+      setReady(true)
+      return
+    }
+    if (!go) return
+    const a = setTimeout(() => setArrived(true), 200)
+    const b = setTimeout(() => setReady(true), 3000)
+    return () => {
+      clearTimeout(a)
+      clearTimeout(b)
+    }
+  }, [go, reduce])
+
+  const items = arrived ? ["new", ...library.map((l) => l.id)] : library.map((l) => l.id)
+
+  return (
+    <div className="absolute left-4 top-4 grid w-[150%] grid-cols-2 gap-3">
+      {items.map((id) => {
+        if (id === "new") {
+          return (
+            <motion.div
+              key="new"
+              layout
+              initial={{ opacity: 0, scale: 0.96, y: -8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: arrive }}
+              className="rounded-2xl bg-neutral-900 p-1.5 ring-1 ring-white/10"
+            >
+              <div className="relative aspect-video overflow-hidden rounded-xl bg-neutral-800">
+                <motion.div
+                  className="absolute inset-0"
+                  initial={false}
+                  animate={{ opacity: ready ? 1 : 0, scale: ready ? 1 : 1.04 }}
+                  transition={{ duration: 0.8, ease: arrive }}
+                >
+                  <Image src={HERO_SRC} alt="" fill sizes="280px" className="object-cover" />
+                </motion.div>
+                <AnimatePresence initial={false}>
+                  {!ready && (
+                    <motion.div key="px" className="absolute inset-0" exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: travel }}>
+                      <MiniPixels run={go} />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+              <p className="truncate px-1.5 pb-1 pt-2.5 font-manrope text-[13px] font-medium text-neutral-100">{NEW_TITLE}</p>
+            </motion.div>
+          )
+        }
+        const v = library.find((l) => l.id === id)!
+        return (
+          <motion.div
+            key={id}
+            layout
+            transition={{ duration: 0.7, ease: travel }}
+            className="rounded-2xl bg-neutral-900 p-1.5 ring-1 ring-white/5"
+          >
+            <div className={`aspect-video rounded-xl bg-linear-to-br opacity-70 ${v.thumb}`} />
+            <div className="px-1.5 pb-2.5 pt-3.5">
+              <span className="block h-[5px] rounded-full bg-neutral-700" style={{ width: v.bar }} />
+            </div>
+          </motion.div>
+        )
+      })}
+    </div>
+  )
+}
+
+const VIDEO_LEN = 4350
+const PEAKS = [
+  { c: 0.33, s: 0.035, a: 0.88 },
+  { c: 0.71, s: 0.05, a: 0.48 },
+  { c: 0.13, s: 0.03, a: 0.22 },
+]
+const SAMPLES = 140
+
+function relevance(t: number) {
+  let v = 0.1 + 0.035 * Math.sin(t * 37) + 0.025 * Math.sin(t * 91 + 1)
+  for (const p of PEAKS) v += p.a * Math.exp(-((t - p.c) ** 2) / (2 * p.s * p.s))
+  return Math.min(1, Math.max(0.03, v))
+}
+
+const curve = Array.from({ length: SAMPLES + 1 }, (_, i) => {
+  const t = i / SAMPLES
+  return { t, v: relevance(t) }
+})
+const PEAK_T = curve.reduce((best, p) => (p.v > best.v ? p : best)).t
+
+function RelevanceGraph({ played, reduce }: { played: boolean; reduce: boolean }) {
+  const [ref, { w, h }] = useSize()
+  const [hoverT, setHoverT] = useState<number | null>(null)
+  const [landed, setLanded] = useState(reduce)
+  const drawn = played || reduce
+
+  useEffect(() => {
+    if (reduce) {
+      setLanded(true)
+      return
+    }
+    if (!played) return
+    const id = setTimeout(() => setLanded(true), 1900)
+    return () => clearTimeout(id)
+  }, [played, reduce])
+
+  const padX = 20
+  const top = 56
+  const bottom = h - 40
+  const px = (t: number) => padX + t * (w - padX * 2)
+  const py = (v: number) => bottom - v * (bottom - top)
+  const line = curve.map((p, i) => `${i ? "L" : "M"} ${px(p.t).toFixed(1)} ${py(p.v).toFixed(1)}`).join(" ")
+  const area = `${line} L ${px(1)} ${bottom} L ${px(0)} ${bottom} Z`
+
+  const activeT = hoverT ?? (landed ? PEAK_T : null)
+  const ax = activeT === null ? 0 : px(activeT)
+  const ay = activeT === null ? 0 : py(relevance(activeT))
+  const labelX = Math.min(Math.max(ax, 56), w - 56)
+  const label = hoverT === null ? `best match · ${clock(PEAK_T * VIDEO_LEN)}` : clock(hoverT * VIDEO_LEN)
+  const spring = { type: "spring", stiffness: 500, damping: 40 } as const
+
+  return (
+    <div
+      ref={ref}
+      className="absolute inset-0 cursor-crosshair"
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || !landed || !w) return
+        const r = e.currentTarget.getBoundingClientRect()
+        setHoverT(Math.min(1, Math.max(0, (e.clientX - r.left - padX) / (w - padX * 2))))
+      }}
+      onPointerLeave={() => setHoverT(null)}
+    >
       {w > 0 && (
         <>
           <svg width={w} height={h} className="absolute inset-0" aria-hidden>
-            {meaningPassages.map((p, i) =>
-              p.kind ? (
-                <Beam
-                  key={p.x}
-                  d={route(p.x * w, true)}
-                  color={p.kind === "exact" ? BLUE : VIOLET}
-                  active={active}
-                  delay={i * 0.18}
-                />
-              ) : (
-                <path
-                  key={p.x}
-                  d={route(p.x * w, false)}
-                  fill="none"
-                  stroke="rgba(255,255,255,0.06)"
-                  strokeWidth={1}
-                  strokeDasharray="3 4"
-                />
-              )
-            )}
-            <Beam
-              d={`M ${mid} ${nodeY + 14} L ${mid} ${answerY - 17}`}
-              color="#fafafa"
-              active={active}
-              delay={1.2}
-              duration={0.7}
-              repeatDelay={2.3}
+            <defs>
+              <linearGradient id="relevance-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={BLUE} stopOpacity="0.22" />
+                <stop offset="1" stopColor={BLUE} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <line x1={padX} x2={w - padX} y1={bottom} y2={bottom} stroke="rgba(255,255,255,0.08)" />
+            <motion.path
+              d={area}
+              fill="url(#relevance-fill)"
+              initial={reduce ? false : { opacity: 0 }}
+              animate={{ opacity: drawn ? 1 : 0 }}
+              transition={{ duration: 0.6, delay: reduce ? 0 : 1.2 }}
             />
+            <motion.path
+              d={line}
+              fill="none"
+              stroke={BLUE}
+              strokeWidth={1.75}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              initial={reduce ? false : { pathLength: 0 }}
+              animate={{ pathLength: drawn ? 1 : 0 }}
+              transition={{ duration: reduce ? 0 : 1.4, ease: travel, delay: reduce ? 0 : 0.4 }}
+            />
+            {activeT !== null && (
+              <>
+                <motion.line
+                  initial={false}
+                  animate={{ x1: ax, x2: ax }}
+                  y1={top - 8}
+                  y2={bottom}
+                  stroke="rgba(255,255,255,0.18)"
+                  transition={spring}
+                />
+                <motion.circle
+                  initial={{ r: 0 }}
+                  animate={{ cx: ax, cy: ay, r: 4 }}
+                  fill={BLUE}
+                  stroke="#0a0a0a"
+                  strokeWidth={2}
+                  transition={{ ...spring, r: { duration: 0.3, ease: arrive } }}
+                />
+              </>
+            )}
           </svg>
 
-          <p className="absolute left-1/2 top-[6%] -translate-x-1/2 font-manrope text-[11px] text-neutral-500">
-            how much did he earn?
-          </p>
+          <AnimatePresence>
+            {activeT !== null && (
+              <motion.span
+                key="label"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0, left: labelX }}
+                exit={{ opacity: 0 }}
+                transition={{ ...spring, opacity: { duration: 0.2 }, y: { duration: 0.3, ease: arrive } }}
+                className="absolute top-4 -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-800 px-2 py-1 font-manrope text-[11px] tabular-nums text-neutral-100 ring-1 ring-white/10"
+              >
+                {label}
+              </motion.span>
+            )}
+          </AnimatePresence>
 
-          {meaningPassages.map((p, i) => (
-            <motion.div
-              key={p.x}
-              initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
-              whileInView={{ opacity: p.kind ? 1 : 0.45, y: 0, filter: "blur(0px)" }}
-              viewport={{ once: true, amount: 0.6 }}
-              transition={{ ...snappy, delay: i * 0.06 }}
-              className={`absolute flex h-8 w-[21%] -translate-x-1/2 items-center justify-center rounded-lg bg-neutral-950/90 px-2.5 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.8)] ring-1 ${p.kind ? ringFor[p.kind] : "ring-white/10"}`}
-              style={{ left: p.x * w, top: chipTop }}
-            >
-              <span className="truncate font-manrope text-[11px] text-neutral-300">{p.text}</span>
-            </motion.div>
-          ))}
-
-          <motion.div
-            animate={active ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 0.9 }}
-            className="absolute flex h-7 -translate-x-1/2 -translate-y-1/2 items-center rounded-full bg-neutral-950 px-3.5 font-manrope text-[11px] text-neutral-200 ring-1 ring-white/15"
-            style={{ left: mid, top: nodeY }}
-          >
-            combined
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.6 }}
-            transition={{ ...snappy, delay: 0.4 }}
-            className="absolute flex h-[34px] -translate-x-1/2 -translate-y-1/2 items-center rounded-xl bg-neutral-950/90 px-3.5 font-manrope text-xs text-neutral-100 ring-1 ring-white/10"
-            style={{ left: mid, top: answerY }}
-          >
-            ₹20,000 a month, from his first role.
-          </motion.div>
+          <span className="absolute bottom-3 left-5 font-manrope text-[11px] tabular-nums text-neutral-500">0:00</span>
+          <span className="absolute bottom-3 right-5 font-manrope text-[11px] tabular-nums text-neutral-500">{clock(VIDEO_LEN)}</span>
         </>
       )}
     </div>
   )
 }
 
-const features = [
-  {
-    title: "Ask anything",
-    body: "Summaries, key points, specific details. One video, as many questions as you like.",
-    Visual: VanishAsk,
-    span: "md:col-span-2",
-  },
-  {
-    title: "Honest answers",
-    body: "If something isn't in the video, Brook says so instead of guessing.",
-    Visual: Spotlight,
-    span: "",
-  },
-  {
-    title: "Your own library",
-    body: "Every video you add lives in your library under the name you gave it. Click one to open it.",
-    Visual: LibraryStack,
-    span: "",
-  },
-  {
-    title: "Words and meaning",
-    body: "Brook finds passages with your exact words and ones that mean the same thing, then combines them into one answer.",
-    Visual: MeaningFlow,
-    span: "md:col-span-2",
-  },
-]
+interface TileState {
+  inView: boolean
+  played: boolean
+  reduce: boolean
+}
 
-function FeatureCard({ index }: { index: number }) {
+function Tile({
+  index,
+  span = "",
+  title,
+  body,
+  tall = false,
+  children,
+}: {
+  index: number
+  span?: string
+  title: string
+  body: string
+  tall?: boolean
+  children: (state: TileState) => React.ReactNode
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const inView = useInView(ref, { amount: 0.4 })
-  const reduce = useReducedMotion()
-  const active = inView && !reduce
-  const { title, body, Visual, span } = features[index]
+  const played = useInView(ref, { once: true, amount: 0.5 })
+  const reduce = !!useReducedMotion()
 
   return (
     <motion.div
@@ -572,28 +578,32 @@ function FeatureCard({ index }: { index: number }) {
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ ...calm, delay: (index % 2) * 0.08 }}
+      transition={{ duration: 0.8, ease: arrive, delay: index * 0.1 }}
       className={`flex flex-col rounded-2xl bg-neutral-900/70 p-2 ring-1 ring-white/5 ${span}`}
     >
-      <div className="relative flex h-80 items-center justify-center overflow-hidden rounded-xl bg-neutral-900 ring-1 ring-inset ring-white/5">
-        <Visual active={active} />
-      </div>
-      <div className="px-4 pb-4 pt-5">
-        <h3 className="font-manrope text-base font-medium text-neutral-100">{title}</h3>
-        <p className="mt-1.5 font-manrope text-sm leading-6 text-neutral-400">{body}</p>
+      <p className="px-4 pb-4 pt-4 font-manrope text-[17px] leading-snug md:text-lg">
+        <span className="font-medium text-neutral-100">{title}</span>{" "}
+        <span className="text-neutral-500">{body}</span>
+      </p>
+      <div
+        className={`relative flex-1 overflow-hidden rounded-xl bg-neutral-900 ring-1 ring-inset ring-white/5 ${tall ? "min-h-[26rem]" : "min-h-72"}`}
+      >
+        {children({ inView, played, reduce })}
       </div>
     </motion.div>
   )
 }
 
 export default function Features() {
+  const [added, setAdded] = useState(false)
+
   return (
     <section id="features" className="bg-neutral-950 px-4 py-24 md:px-6 md:py-32">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.6 }}
-        transition={calm}
+        transition={{ duration: 0.8, ease: arrive }}
         className="mx-auto max-w-2xl text-center"
       >
         <h2 className="font-manrope text-4xl font-medium tracking-[-0.04em] text-neutral-50 md:text-5xl">
@@ -603,10 +613,20 @@ export default function Features() {
           Everything Brook does today, and nothing it doesn't.
         </p>
       </motion.div>
-      <div className="mx-auto mt-14 grid max-w-6xl gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {features.map((_, i) => (
-          <FeatureCard key={i} index={i} />
-        ))}
+
+      <div className="mx-auto mt-14 grid max-w-6xl gap-3 lg:grid-cols-3">
+        <Tile index={0} span="lg:col-span-3" tall title="Ask the video." body="One video, as many questions as you like.">
+          {({ inView, reduce }) => <AskHero active={inView} reduce={reduce} />}
+        </Tile>
+        <Tile index={1} title="Add a video." body="Paste a YouTube link and give it a name.">
+          {({ played, reduce }) => <AddVideoVisual played={played} reduce={reduce} onDone={setAdded} />}
+        </Tile>
+        <Tile index={2} title="Brook reads it for you." body="It pulls the transcript and indexes every word.">
+          {({ reduce }) => <ReadsVisual go={added} reduce={reduce} />}
+        </Tile>
+        <Tile index={3} title="Finds the right moment." body="Brook scores every part of the video against your question.">
+          {({ played, reduce }) => <RelevanceGraph played={played} reduce={reduce} />}
+        </Tile>
       </div>
     </section>
   )
