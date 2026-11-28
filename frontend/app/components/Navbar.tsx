@@ -10,8 +10,8 @@ const spring = { type: "spring", stiffness: 500, damping: 35, mass: 0.6 } as con
 const shrink = { type: "spring", stiffness: 300, damping: 32, mass: 0.8 } as const
 
 const links = [
-  { href: "#how-it-works", label: "how it works", desktopOnly: true },
-  { href: "#demo", label: "demo", desktopOnly: true },
+  { href: "#features", label: "features", desktopOnly: true },
+  { href: "#faq", label: "faq", desktopOnly: true },
   { href: "/login", label: "log in", desktopOnly: false },
 ]
 

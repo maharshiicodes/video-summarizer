@@ -3,7 +3,6 @@ import { motion } from "motion/react"
 import { ease } from "@/app/lib/motion"
 import LinkButton from "./LinkButton"
 import HeroBackground from "./HeroBackground"
-import Navbar from "./Navbar"
 
 const container = {
   hidden: {},
@@ -19,7 +18,6 @@ export default function Hero() {
   return (
     <section className="relative isolate flex min-h-svh flex-col overflow-hidden bg-[linear-gradient(to_bottom,#fafafa_0%,#fafafa_50%,#0a0a0a_100%)]">
       <HeroBackground src="/hero1.png" />
-      <Navbar />
       <motion.div
         variants={container}
         initial="hidden"
