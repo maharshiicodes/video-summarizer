@@ -1,0 +1,10 @@
+.env
+.env.*
+.venv
+.git
+**/__pycache__
+Dockerfile 
+.dockerignore
+chroma_db
+frontend
+requirements.txt
