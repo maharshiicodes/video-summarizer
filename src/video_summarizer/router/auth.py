@@ -7,6 +7,8 @@ from video_summarizer.db.database import get_db
 from video_summarizer.db.models import User
 from video_summarizer.auth.jwt import create_access_token,decode_access_token
 from fastapi import Request
+import os
+
 router = APIRouter()
 pwd_context = CryptContext(schemes = ["bcrypt"] , deprecated = "auto")
 
@@ -28,6 +30,7 @@ def verify_password(password: str, hashed: str) -> bool:
 
 def set_auth_cookie(response : Response , token : str):
     response.set_cookie(
+        domain = os.getenv("COOKIE_DOMAIN")
         key="access_token",
         value=token,
         httponly=True,
