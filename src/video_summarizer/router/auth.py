@@ -30,7 +30,7 @@ def verify_password(password: str, hashed: str) -> bool:
 
 def set_auth_cookie(response : Response , token : str):
     response.set_cookie(
-        domain = os.getenv("COOKIE_DOMAIN")
+        domain = os.getenv("COOKIE_DOMAIN"),
         key="access_token",
         value=token,
         httponly=True,
