@@ -1,4 +1,6 @@
+import os
 import redis
 import pickle
 
-redis_client = redis.Redis(host="localhost" , port = 6379 , db = 1 , decode_responses = False)
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+redis_client = redis.Redis.from_url(REDIS_URL, db=1, decode_responses=False)
