@@ -7,4 +7,4 @@ COPY . .
 RUN uv sync --locked --no-dev
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
-CMD ["uvicorn","run","video_summarizer.main:app","--host","0.0.0.0","--port","8000"]
+CMD ["uvicorn","video_summarizer.main:app","--host","0.0.0.0","--port","8000"]
